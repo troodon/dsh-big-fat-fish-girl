@@ -11,9 +11,9 @@ app or Rust sources. Use the [macOS install guide](../docs/INSTALL.md) to instal
 the same release, using an app archive attached to that release or a local build from its
 source tag.
 
-With the shell installed, **Start with Harness** (on by default) starts it with Harness and
-stops only the process the plugin itself started. You can turn this off to manage the shell
-manually. Harness passes the current page URL when it starts the shell.
+**Start with Harness** is on by default. It starts the shell and stops it when Harness
+exits. Manually launched shells are left alone. If the shell doesn't start, check the
+Harness logs.
 
 The tested macOS build is arm64; Intel is untested. Windows is untested, and there is no
 Linux build. The pet stays above ordinary windows; full-screen coverage is not promised.

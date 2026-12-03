@@ -15,6 +15,7 @@ import {
   parsePids,
   resolveShellBinary,
   shellBinaryCandidates,
+  startHostShell,
 } from '../lib/host/shell-launch.mjs'
 
 test('pgrep: строки разбираются, мусор игнорируется, свой pid исключается', () => {
@@ -62,7 +63,8 @@ test('macOS candidates use POSIX paths off-host; unsupported platforms stay empt
   })
   assert.equal(candidates[0], '/custom/Pet.app/Contents/MacOS/big-fat-fish-girl-shell')
   assert.equal(candidates[1], '/repo/desktop/tauri/target/release/bundle/macos/Big Fat Fish Girl Shell.app/Contents/MacOS/big-fat-fish-girl-shell')
-  assert.equal(candidates[2], '/Applications/Big Fat Fish Girl Shell.app/Contents/MacOS/big-fat-fish-girl-shell')
+  assert.equal(candidates[2], '/repo/desktop/tauri/target/release/big-fat-fish-girl-shell')
+  assert.equal(candidates[3], '/Applications/Big Fat Fish Girl Shell.app/Contents/MacOS/big-fat-fish-girl-shell')
 
   const raw = shellBinaryCandidates({ platform: 'darwin', pluginRoot: '', configured: '/opt/pet/bffg-shell' })
   assert.equal(raw[0], '/opt/pet/bffg-shell')
@@ -80,6 +82,14 @@ test('macOS finds a user-level app before a system install without changing sett
   assert.deepEqual(shellBinaryCandidates({ platform: 'darwin', env: { HOME: 'relative' } }), [candidates[1]])
 })
 
+test('macOS prefers an installed app over a debug build', () => {
+  const options = { platform: 'darwin', pluginRoot: '/repo', env: {} }
+  const debug = '/repo/desktop/tauri/target/debug/big-fat-fish-girl-shell'
+  const installed = '/Applications/Big Fat Fish Girl Shell.app/Contents/MacOS/big-fat-fish-girl-shell'
+  assert.equal(resolveShellBinary({ ...options, exists: (path) => path === debug }), debug)
+  assert.equal(resolveShellBinary({ ...options, exists: (path) => [installed, debug].includes(path) }), installed)
+})
+
 test('desktopPageUrl: origin веб-сервера становится URL страницы; иначе null', () => {
   assert.equal(
     desktopPageUrl({ getOrigin: () => 'http://127.0.0.1:50543' }),
@@ -95,6 +105,61 @@ test('desktopPageUrl: origin веб-сервера становится URL ст
   // The origin can be unavailable until the server binds its port.
   assert.equal(desktopPageUrl({ getOrigin: () => { throw new Error('not bound') } }), null)
   assert.equal(desktopPageUrl({ getOrigin: () => 'not a url' }), null)
+  assert.equal(desktopPageUrl({ getOrigin: () => 'http://127.0.0.1:0' }), null)
+})
+
+test('autostart waits for the assigned port', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  let port = 0
+  const webServer = {
+    register() {},
+    getOrigin() {
+      if (port === 0) throw new Error('listener not bound')
+      return `http://127.0.0.1:${port}`
+    },
+  }
+  const launches = []
+  let stopped = 0
+  const dispose = startHostShell({
+    webServer,
+    binary: '/shell',
+    start(options) {
+      launches.push(options)
+      return { dispose() { stopped += 1 } }
+    },
+  })
+  assert.deepEqual(launches, [])
+  port = 50543
+  t.mock.timers.tick(250)
+  t.mock.timers.tick(1000)
+  assert.deepEqual(launches, [{ binary: '/shell', args: ['--url', 'http://127.0.0.1:50543/big-fat-fish-girl/v1/desktop'] }])
+  dispose()
+  assert.equal(stopped, 1)
+})
+
+test('unloading cancels pending autostart', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  let origin = 'http://127.0.0.1:0'
+  const dispose = startHostShell({
+    webServer: { register() {}, getOrigin: () => origin },
+    binary: '/shell',
+    start: () => assert.fail('disposed plugin must not start a shell'),
+  })
+  dispose()
+  origin = 'http://127.0.0.1:50543'
+  t.mock.timers.tick(5000)
+})
+
+test('older hosts use shell discovery', () => {
+  const dispose = startHostShell({
+    webServer: { register() {} },
+    binary: '/shell',
+    start(options) {
+      assert.deepEqual(options, { binary: '/shell' })
+      return { dispose() {} }
+    },
+  })
+  dispose()
 })
 
 test('resolveShellBinary: первый существующий, иначе null', () => {

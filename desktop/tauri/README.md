@@ -82,6 +82,9 @@ convenience command requires Node.js/npm):
 npm run build:tauri:binary
 ```
 
+On macOS, a linked checkout can use `desktop/tauri/target/debug/` if no release build
+or installed app is found.
+
 The shell accepts an explicit page URL using `--url <page>`, `--url=<page>`, or `BFFG_URL`.
 A supplied URL remains pinned when using **Reconnect**. Otherwise, the shell probes port
 19387 and a small range around it for this plugin's `/state` route. Harness 0.2.1 can bind

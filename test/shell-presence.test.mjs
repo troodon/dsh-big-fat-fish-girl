@@ -23,13 +23,6 @@ test('a disconnected shell stays present for the grace period, then is gone', ()
   assert.equal(presence.active(), false)
 })
 
-test('a shell this plugin launched counts as present from the start', () => {
-  let now = 0
-  const presence = createShellPresence({ shellStarted: true, now: () => now })
-  assert.equal(presence.active(), true)
-  now = SHELL_GRACE_MS
-  assert.equal(presence.active(), false)
-})
 
 test('the shell stays present until its last client leaves; extra closes never go negative', () => {
   const presence = createShellPresence({ now: () => 0, graceMs: 0 })
