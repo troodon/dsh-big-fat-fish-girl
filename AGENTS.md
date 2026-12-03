@@ -38,8 +38,9 @@ Keep changes small, clear, and covered by tests.
   `license`, `engines`,
 - every local link and local image in the English README resolves.
 
-[LICENSE](LICENSE) dedicates the code under the Unlicense; the character art is excluded
-from that dedication, see [ASSET_LICENSE.md](ASSET_LICENSE.md).
+[LICENSE](LICENSE) covers the code; [ASSET_LICENSE.md](ASSET_LICENSE.md) documents the art.
+Do not repeat the artwork notice or flag unchanged artwork as a release blocker. Discuss
+art licensing only if asked or if the change introduces a new artwork or licensing issue.
 
 ## Checks
 
