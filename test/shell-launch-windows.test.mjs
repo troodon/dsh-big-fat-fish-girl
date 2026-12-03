@@ -2,12 +2,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
+  defaultLaunch,
   ensureShell,
   findRunningShell,
   parseTasklistPids,
   parseTasklistSessionId,
   resolveShellBinary,
   shellBinaryCandidates,
+  startHostShell,
 } from '../lib/host/shell-launch.mjs'
 
 const shellImage = 'big-fat-fish-girl-shell.exe'
@@ -27,7 +29,7 @@ test('Windows binary candidates cover configured, development, and per-user inst
     configured,
     'C:\\repo\\desktop\\tauri\\target\\release\\big-fat-fish-girl-shell.exe',
     'C:\\Users\\fixture\\AppData\\Local\\Big Fat Fish Girl Shell\\big-fat-fish-girl-shell.exe',
-    'C:\\Users\\fixture\\AppData\\Local\\Programs\\Big Fat Fish Girl Shell\\big-fat-fish-girl-shell.exe',
+    'C:\\repo\\desktop\\tauri\\target\\debug\\big-fat-fish-girl-shell.exe',
   ])
   assert.deepEqual(
     shellBinaryCandidates({ platform: 'win32', configured: 'relative\\shell.exe', env: {} }),
@@ -51,6 +53,54 @@ test('Windows binary candidates cover configured, development, and per-user inst
     }),
     configured,
   )
+})
+
+test('Windows autostarts a local debug build on the assigned port', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const debug = 'C:\\repo\\desktop\\tauri\\target\\debug\\big-fat-fish-girl-shell.exe'
+  const binary = resolveShellBinary({
+    platform: 'win32', pluginRoot: 'C:\\repo', env: {}, exists: (path) => path === debug,
+  })
+  assert.equal(binary, debug)
+
+  let port = 0
+  const launches = []
+  const dispose = startHostShell({
+    webServer: { register() {}, getOrigin: () => `http://127.0.0.1:${port}` },
+    binary,
+    start: (options) => ensureShell({
+      ...options,
+      running: () => null,
+      launch: (path, _onError, args) => {
+        launches.push([path, ...args])
+        return { kill() {} }
+      },
+    }),
+  })
+  try {
+    assert.deepEqual(launches, [])
+    port = 50543
+    t.mock.timers.tick(250)
+    assert.deepEqual(launches, [[debug, '--url', 'http://127.0.0.1:50543/big-fat-fish-girl/v1/desktop']])
+  } finally {
+    dispose()
+  }
+})
+
+test('the shell launches detached and without a console window', () => {
+  const calls = []
+  const child = { once() {}, unref() {} }
+  const launched = defaultLaunch('C:\\shell.exe', () => {}, ['--url', 'http://127.0.0.1:1/'], (...call) => {
+    calls.push(call)
+    return child
+  })
+  assert.equal(launched, child)
+  assert.equal(calls.length, 1)
+  const [binary, args, options] = calls[0]
+  assert.equal(binary, 'C:\\shell.exe')
+  assert.deepEqual(args, ['--url', 'http://127.0.0.1:1/'])
+  assert.equal(options.detached, true)
+  assert.equal(options.windowsHide, true)
 })
 
 test('tasklist parsers accept only valid numeric PIDs and session IDs', () => {

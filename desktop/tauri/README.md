@@ -43,34 +43,29 @@ promised.
 
 ## Windows build
 
-Windows is untested. These instructions are for development; a successful build does not
-establish runtime support.
+Windows is untested on a real machine. CI builds the executable, runs the native tests and
+the startup check, but visible rendering, focus and mouse input still need a manual check.
 
-To build on Windows, install Rust's MSVC toolchain, C++ Build Tools, the Windows SDK and
-Tauri CLI v2 following the [prerequisites](https://v2.tauri.app/start/prerequisites/).
-From `desktop/tauri`, run:
+Install Rust's MSVC toolchain, C++ Build Tools and the Windows SDK following the
+[Tauri prerequisites](https://v2.tauri.app/start/prerequisites/); WebView2 ships with
+current Windows. From the repository root, build the executable:
 
 ```sh
-cargo tauri build --bundles nsis
+npm run build:tauri:binary
 ```
 
-The installer is written to `target/release/bundle/nsis/` and installs for the current user
-under `%LOCALAPPDATA%\Big Fat Fish Girl Shell`, which the Harness plugin detects. Install
-the plugin first. Leave the installer's **Run** checkbox unchecked, then restart Harness
-with **Start with Harness** enabled. Harness will start the shell and pass its current page
-URL, including the dynamic port. For a custom location, set `shellPath` to the executable's
-absolute path.
+The result is `desktop/tauri/target/release/big-fat-fish-girl-shell.exe`. There is no
+installer. A linked checkout needs nothing else: the plugin finds this file, or the debug
+build in `target/debug/`. To use a copied executable, put it in
+`%LOCALAPPDATA%\Big Fat Fish Girl Shell\` or set `shellPath` to its absolute path. Then
+restart Harness with **Start with Harness** enabled; Harness passes the shell its current
+page URL, including the dynamic port.
 
-The installer can download WebView2 when it is missing. Prebuilt apps need no Rust or Node
-installation, but unsigned downloads may trigger SmartScreen. Windows-on-Wine or a Linux
-Docker build is not a substitute for the native Windows startup and interaction checks.
-
-For cross-compilation from macOS, follow the
-[Tauri Windows installer guide](https://v2.tauri.app/distribute/windows-installer/).
-With LLVM, NSIS and `cargo-xwin` available, run from `desktop/tauri`:
+To type-check the Windows code from macOS, install the `x86_64-pc-windows-msvc` Rust target
+and LLVM (for `llvm-rc`), then run from `desktop/tauri`:
 
 ```sh
-cargo tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
+PATH="$(brew --prefix llvm)/bin:$PATH" cargo check --target x86_64-pc-windows-msvc -p big-fat-fish-girl-shell
 ```
 
 ## Developer build and diagnostics
@@ -82,8 +77,8 @@ convenience command requires Node.js/npm):
 npm run build:tauri:binary
 ```
 
-On macOS, a linked checkout can use `desktop/tauri/target/debug/` if no release build
-or installed app is found.
+A linked checkout can use `desktop/tauri/target/debug/` if no release build or installed
+app is found.
 
 The shell accepts an explicit page URL using `--url <page>`, `--url=<page>`, or `BFFG_URL`.
 A supplied URL remains pinned when using **Reconnect**. Otherwise, the shell probes port

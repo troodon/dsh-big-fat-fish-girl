@@ -70,7 +70,6 @@
     "test:core": "cargo test --manifest-path desktop/tauri/Cargo.toml -p big-fat-fish-girl-shell-core",
     "test:shell-startup": "node scripts/verify-shell-startup.mjs",
     "build:tauri": "cd desktop/tauri && cargo tauri build --bundles app",
-    "build:tauri:windows": "cd desktop/tauri && cargo tauri build --bundles nsis",
     "build:tauri:binary": "cargo build --manifest-path desktop/tauri/Cargo.toml --release"
   },
   "dependencies": {
