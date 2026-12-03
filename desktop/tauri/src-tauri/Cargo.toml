@@ -1,6 +1,6 @@
 [package]
 name = "big-fat-fish-girl-shell"
-version = "0.8.0"
+version = "0.8.1"
 edition = "2021"
 publish = false
 

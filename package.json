@@ -1,6 +1,6 @@
 {
   "name": "big-fat-fish-girl",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "type": "module",
   "description": "A DeepSeek Harness plugin with a desktop pet that shows activity across your chats while you use other apps.",
   "main": "./lib/host/index.mjs",
